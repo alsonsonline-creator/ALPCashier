@@ -372,10 +372,10 @@
       window.__themeColor = base;
       if (meta) meta.setAttribute("content", base);
       st.textContent =
-        "html,body{background:" + t.bg + " !important}" +
+        "html,body{background:" + hx(mix(S, K, .6)) + " !important}" +
         "#splash{background-image:linear-gradient(160deg," + hx(mix(S, W, .14)) + " 0%," + hx(S) + " 38%," + hx(mix(S, K, .45)) + " 70%," + hx(mix(S, K, .75)) + " 100%) !important}" +
         ".b1{background-image:radial-gradient(circle," + rgba(mix(S, W, .25), .75) + ",transparent 66%) !important}" +
-        ".b2{background-image:radial-gradient(circle," + rgba(mix(P, W, .2), .6) + ",transparent 66%) !important}" +
+        ".b2{background-image:radial-gradient(circle," + rgba(mix(S, W, .35), .6) + ",transparent 66%) !important}" +
         ".b3{background-image:radial-gradient(circle," + rgba(mix(S, K, .5), .85) + ",transparent 66%) !important}";
     }
 
@@ -383,6 +383,7 @@
 
     window.addEventListener("message", function (e) {
       var d = e.data;
+      if (d && d.type === "alson-ready") { if (window.__appReady) window.__appReady(); return; }
       if (!d || d.type !== "alson-theme" || !ok(d.header) || !ok(d.bg)) return;
       var t = { header: d.header, bg: d.bg, side: ok(d.side) ? d.side : d.header, primary: ok(d.primary) ? d.primary : d.header, theme: ok(d.theme) ? d.theme : (ok(d.primary) ? d.primary : d.header), mode: d.mode === "light" ? "light" : "dark" };
       try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) {}
@@ -539,8 +540,16 @@
       }, 750);
     }
 
-    frame.addEventListener("load", function () {
+    /* Itatago lang ang loading screen kapag NAKA-LOAD na ang frame AT nagpinta na ang app (para walang puting flash). */
+    var loaded = false, ready = false;
+    function tryFinish() {
+      if (done || !loaded || !ready) return;
       setTimeout(finish, Math.max(0, MIN_MS - (Date.now() - start)));
+    }
+    window.__appReady = function () { ready = true; tryFinish(); };
+    frame.addEventListener("load", function () {
+      loaded = true; tryFinish();
+      setTimeout(function () { ready = true; tryFinish(); }, 7000);   // fallback kung walang signal galing sa app
     });
 
     var slowTimer = setTimeout(function () {
