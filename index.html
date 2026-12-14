@@ -26,10 +26,12 @@
     overflow: hidden;
     color: #fff;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background:
-      radial-gradient(120% 80% at 50% 0%, #e8222f 0%, #b3121f 34%, #6a0713 68%, #2a0409 100%);
+    background: linear-gradient(155deg, #f0303b 0%, #c4162a 22%, #7a0a18 48%, #d11a2a 74%, #3a050d 100%);
+    background-size: 280% 280%;
+    animation: flow 9s ease-in-out infinite alternate;
     transition: opacity .6s ease, visibility .6s ease;
   }
+  @keyframes flow { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
   #splash.hide { opacity: 0; visibility: hidden; }
 
   /* soft drifting light, para buhay ang gradient */
@@ -48,6 +50,41 @@
   }
   @keyframes drift1 { to { transform: translate(14vmax, -10vmax) scale(1.15); } }
   @keyframes drift2 { to { transform: translate(-12vmax, 12vmax) scale(1.1); } }
+
+  /* ---------- Gumagalaw na background ---------- */
+  .bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+  /* umiikot na sinag ng liwanag sa likod ng logo */
+  .rays {
+    position: absolute; left: 50%; top: 50%;
+    width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax;
+    background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.13) 0 7deg, rgba(255,255,255,0) 7deg 18deg);
+    -webkit-mask: radial-gradient(circle, #000 0, rgba(0,0,0,.5) 22%, transparent 55%);
+            mask: radial-gradient(circle, #000 0, rgba(0,0,0,.5) 22%, transparent 55%);
+    animation: spin 48s linear infinite;
+    will-change: transform;
+  }
+
+  /* lumulutang na bula / ilaw */
+  .bubble {
+    position: absolute; bottom: -80px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.65), rgba(255,150,130,.22) 52%, rgba(255,255,255,0) 72%);
+    animation: floatUp linear infinite;
+    will-change: transform, opacity;
+  }
+  @keyframes floatUp {
+    0%   { transform: translate3d(0, 0, 0) scale(.6); opacity: 0; }
+    12%  { opacity: .9; }
+    50%  { transform: translate3d(calc(var(--dx) * -.6), calc(-55vh - 70px), 0) scale(.95); }
+    88%  { opacity: .55; }
+    100% { transform: translate3d(var(--dx), calc(-100vh - 160px), 0) scale(1.15); opacity: 0; }
+  }
+
+  /* alon sa ilalim */
+  .wave { position: absolute; left: 0; bottom: 0; width: 200%; height: clamp(90px, 20vh, 220px); will-change: transform; }
+  .wave.w1 { fill: rgba(255,255,255,.08); animation: waveMove 11s linear infinite; }
+  .wave.w2 { fill: rgba(40,0,8,.28); height: clamp(70px, 15vh, 170px); animation: waveMove 17s linear infinite reverse; }
+  @keyframes waveMove { to { transform: translateX(-50%); } }
 
   .stage {
     position: relative; z-index: 1;
@@ -169,7 +206,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     #splash *, #splash::before, #splash::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
-    .ring, .badge::after { display: none; }
+    .ring, .badge::after, .rays, .bubble, .wave { display: none; }
   }
 </style>
 </head>
@@ -180,6 +217,12 @@
   allowfullscreen></iframe>
 
 <div id="splash" role="status" aria-live="polite">
+  <div class="bg" aria-hidden="true">
+    <i class="rays"></i>
+    <div id="bubbles"></div>
+    <svg class="wave w1" viewBox="0 0 1440 200" preserveAspectRatio="none"><path d="M0,100 C180,150 540,50 720,100 C900,150 1260,50 1440,100 L1440,200 L0,200 Z"/></svg>
+    <svg class="wave w2" viewBox="0 0 1440 200" preserveAspectRatio="none"><path d="M0,120 C180,70 540,170 720,120 C900,70 1260,170 1440,120 L1440,200 L0,200 Z"/></svg>
+  </div>
   <div class="stage">
     <div class="logo-wrap">
       <span class="glow"></span>
@@ -221,6 +264,22 @@
 
     // Kapag walang logo file, monogram na "A" ang lalabas
     logo.addEventListener("error", function () { badge.classList.add("no-img"); });
+
+    // Lumulutang na bula (mas kaunti sa maliit na screen para magaan)
+    var box = document.getElementById("bubbles");
+    var count = window.innerWidth < 600 ? 14 : 26;
+    for (var b = 0; b < count; b++) {
+      var d = document.createElement("span");
+      var size = 10 + Math.random() * 40;
+      var dur  = 8 + Math.random() * 9;
+      d.className = "bubble";
+      d.style.width = d.style.height = size.toFixed(0) + "px";
+      d.style.left = (Math.random() * 100).toFixed(1) + "%";
+      d.style.animationDuration = dur.toFixed(1) + "s";
+      d.style.animationDelay = (-Math.random() * dur).toFixed(1) + "s";   // nakakalat na agad sa simula
+      d.style.setProperty("--dx", ((Math.random() - 0.5) * 120).toFixed(0) + "px");
+      box.appendChild(d);
+    }
 
     // Letter-by-letter na pagpasok ng company name
     var text = brand.getAttribute("aria-label");
