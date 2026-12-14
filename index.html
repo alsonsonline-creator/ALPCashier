@@ -365,15 +365,18 @@
     function rgba(c, a) { return "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + a + ")"; }
 
     function apply(t) {
-      var H = rgb(t.header), P = ok(t.primary) ? rgb(t.primary) : H, W = [255, 255, 255], K = [0, 0, 0];
-      window.__themeColor = t.header;
-      if (meta) meta.setAttribute("content", t.header);
+      var base = ok(t.theme) ? t.theme : (ok(t.primary) ? t.primary : t.header);
+      var T = rgb(base), P = ok(t.primary) ? rgb(t.primary) : T, W = [255, 255, 255], K = [0, 0, 0];
+      var S = T;                                            // para mabasa ang puting text sa loading screen
+      for (var i = 0; i < 12 && (0.299 * S[0] + 0.587 * S[1] + 0.114 * S[2]) / 255 > 0.42; i++) S = mix(S, K, 0.12);
+      window.__themeColor = base;
+      if (meta) meta.setAttribute("content", base);
       st.textContent =
         "html,body{background:" + t.bg + " !important}" +
-        "#splash{background-image:linear-gradient(160deg," + hx(mix(H, W, .14)) + " 0%," + hx(H) + " 38%," + hx(mix(H, K, .45)) + " 70%," + hx(mix(H, K, .75)) + " 100%) !important}" +
-        ".b1{background-image:radial-gradient(circle," + rgba(mix(H, W, .25), .75) + ",transparent 66%) !important}" +
+        "#splash{background-image:linear-gradient(160deg," + hx(mix(S, W, .14)) + " 0%," + hx(S) + " 38%," + hx(mix(S, K, .45)) + " 70%," + hx(mix(S, K, .75)) + " 100%) !important}" +
+        ".b1{background-image:radial-gradient(circle," + rgba(mix(S, W, .25), .75) + ",transparent 66%) !important}" +
         ".b2{background-image:radial-gradient(circle," + rgba(mix(P, W, .2), .6) + ",transparent 66%) !important}" +
-        ".b3{background-image:radial-gradient(circle," + rgba(mix(H, K, .5), .85) + ",transparent 66%) !important}";
+        ".b3{background-image:radial-gradient(circle," + rgba(mix(S, K, .5), .85) + ",transparent 66%) !important}";
     }
 
     try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && ok(c.header) && ok(c.bg)) apply(c); } catch (e) {}
@@ -381,7 +384,7 @@
     window.addEventListener("message", function (e) {
       var d = e.data;
       if (!d || d.type !== "alson-theme" || !ok(d.header) || !ok(d.bg)) return;
-      var t = { header: d.header, bg: d.bg, side: ok(d.side) ? d.side : d.header, primary: ok(d.primary) ? d.primary : d.header, mode: d.mode === "light" ? "light" : "dark" };
+      var t = { header: d.header, bg: d.bg, side: ok(d.side) ? d.side : d.header, primary: ok(d.primary) ? d.primary : d.header, theme: ok(d.theme) ? d.theme : (ok(d.primary) ? d.primary : d.header), mode: d.mode === "light" ? "light" : "dark" };
       try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) {}
       apply(t);
     });
