@@ -352,6 +352,41 @@
 </div>
 
 <script>
+  /* ========= 0) Theme sync: kulay ng Apps Script app = kulay ng GitHub page ========= */
+  (function () {
+    var KEY = "alsonTheme";
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var st = document.createElement("style"); st.id = "theme-sync"; document.head.appendChild(st);
+
+    function ok(s) { return typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s); }
+    function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+    function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+    function hx(c) { return "#" + c.map(function (n) { n = Math.round(Math.max(0, Math.min(255, n))); return (n < 16 ? "0" : "") + n.toString(16); }).join(""); }
+    function rgba(c, a) { return "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + "," + a + ")"; }
+
+    function apply(t) {
+      var H = rgb(t.header), P = ok(t.primary) ? rgb(t.primary) : H, W = [255, 255, 255], K = [0, 0, 0];
+      window.__themeColor = t.header;
+      if (meta) meta.setAttribute("content", t.header);
+      st.textContent =
+        "html,body{background:" + t.bg + " !important}" +
+        "#splash{background-image:linear-gradient(160deg," + hx(mix(H, W, .14)) + " 0%," + hx(H) + " 38%," + hx(mix(H, K, .45)) + " 70%," + hx(mix(H, K, .75)) + " 100%) !important}" +
+        ".b1{background-image:radial-gradient(circle," + rgba(mix(H, W, .25), .75) + ",transparent 66%) !important}" +
+        ".b2{background-image:radial-gradient(circle," + rgba(mix(P, W, .2), .6) + ",transparent 66%) !important}" +
+        ".b3{background-image:radial-gradient(circle," + rgba(mix(H, K, .5), .85) + ",transparent 66%) !important}";
+    }
+
+    try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && ok(c.header) && ok(c.bg)) apply(c); } catch (e) {}
+
+    window.addEventListener("message", function (e) {
+      var d = e.data;
+      if (!d || d.type !== "alson-theme" || !ok(d.header) || !ok(d.bg)) return;
+      var t = { header: d.header, bg: d.bg, side: ok(d.side) ? d.side : d.header, primary: ok(d.primary) ? d.primary : d.header, mode: d.mode === "light" ? "light" : "dark" };
+      try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) {}
+      apply(t);
+    });
+  })();
+
   /* ========= 1) Load the Apps Script app ========= */
   var base = "https://script.google.com/macros/s/AKfycbxuQSaqrEJOgv5UYu9D1dT0SgcXe2g8Rnyzj4bPL1L1tVGzsnc5VX7f-KMniV8te--k/exec";
   var frame = document.getElementById("app");
@@ -496,7 +531,7 @@
       splash.classList.add("ok");                       // scanner "beep" + check mark
       setTimeout(function () {
         splash.classList.add("hide");
-        if (meta) meta.setAttribute("content", "#0b1030");   // back to the app's own theme colour
+        if (meta) meta.setAttribute("content", window.__themeColor || "#0b1030");   // app's own theme colour (synced from Apps Script)
         setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 900);
       }, 750);
     }
