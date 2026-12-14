@@ -383,12 +383,58 @@
 
     window.addEventListener("message", function (e) {
       var d = e.data;
+      if (d && d.type === "alson-pull") { if (window.__onPull) window.__onPull(d); return; }
       if (d && d.type === "alson-ready") { if (window.__appReady) window.__appReady(); return; }
       if (!d || d.type !== "alson-theme" || !ok(d.header) || !ok(d.bg)) return;
       var t = { header: d.header, bg: d.bg, side: ok(d.side) ? d.side : d.header, primary: ok(d.primary) ? d.primary : d.header, theme: ok(d.theme) ? d.theme : (ok(d.primary) ? d.primary : d.header), mode: d.mode === "light" ? "light" : "dark" };
       try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (er) {}
       apply(t);
     });
+  })();
+
+  /* ========= 0b) Pull to refresh (gesture galing sa app, indicator at reload dito) ========= */
+  (function () {
+    var css = document.createElement("style");
+    css.textContent =
+      "html,body{overscroll-behavior:none}" +
+      "#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:100;width:42px;height:42px;margin-left:-21px;border-radius:50%;" +
+      "display:flex;align-items:center;justify-content:center;background:#fff;color:var(--ptr,#e0202f);box-shadow:0 6px 20px rgba(0,0,0,.3);" +
+      "transform:translateY(-80px) scale(.6);opacity:0;pointer-events:none;will-change:transform,opacity;}" +
+      "#ptr.snap{transition:transform .28s cubic-bezier(.2,.9,.3,1.2),opacity .22s ease;}" +
+      "#ptr svg{width:22px;height:22px;}" +
+      "#ptr.spin svg{animation:ptrSpin .8s linear infinite;}" +
+      "@keyframes ptrSpin{to{transform:rotate(360deg)}}";
+    document.head.appendChild(css);
+    var el = document.createElement("div");
+    el.id = "ptr";
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+    document.body.appendChild(el);
+    var icon = el.firstChild, busy = false;
+
+    function move(dy, th) {
+      var p = Math.min(dy / th, 1.4), y = Math.min(dy * 0.55, 96) - 50;
+      el.classList.remove("snap");
+      el.style.setProperty("--ptr", window.__themeColor || "#e0202f");
+      el.style.opacity = Math.min(1, p * 1.2);
+      el.style.transform = "translateY(" + y + "px) scale(" + (0.6 + Math.min(p, 1) * 0.4) + ")";
+      icon.style.transform = "rotate(" + Math.round(p * 270) + "deg)";
+    }
+    function hide() {
+      el.classList.add("snap"); el.classList.remove("spin");
+      el.style.opacity = 0; el.style.transform = "translateY(-80px) scale(.6)";
+    }
+    window.__onPull = function (d) {
+      if (busy) return;
+      if (d.stage === "move") move(+d.dy || 0, +d.thresh || 80);
+      else if (d.stage === "cancel") hide();
+      else if (d.stage === "go") {
+        busy = true;
+        icon.style.transform = "";
+        el.classList.add("snap", "spin");
+        el.style.opacity = 1; el.style.transform = "translateY(46px) scale(1)";
+        setTimeout(function () { location.reload(); }, 450);
+      }
+    };
   })();
 
   /* ========= 1) Load the Apps Script app ========= */
