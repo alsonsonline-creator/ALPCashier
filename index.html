@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ALSON'S TRADING</title>
-<meta name="theme-color" content="#0b1030">
+<meta name="theme-color" content="#8f0d1c">
 <link rel="icon" href="favicon.ico?v=2" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=2">
@@ -14,18 +14,262 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ALP Cashier">
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1030; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #5c0010; }
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  /* ================= LOADING SCREEN ================= */
+  #splash {
+    --s: clamp(120px, 30vmin, 190px);          /* logo size: mobile portrait -> PC */
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+    overflow: hidden;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(120% 80% at 50% 0%, #e8222f 0%, #b3121f 34%, #6a0713 68%, #2a0409 100%);
+    transition: opacity .6s ease, visibility .6s ease;
+  }
+  #splash.hide { opacity: 0; visibility: hidden; }
+
+  /* soft drifting light, para buhay ang gradient */
+  #splash::before, #splash::after {
+    content: ""; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none;
+  }
+  #splash::before {
+    width: 70vmax; height: 70vmax; left: -25vmax; bottom: -30vmax;
+    background: radial-gradient(circle, rgba(255,92,70,.55), transparent 65%);
+    animation: drift1 9s ease-in-out infinite alternate;
+  }
+  #splash::after {
+    width: 60vmax; height: 60vmax; right: -25vmax; top: -20vmax;
+    background: radial-gradient(circle, rgba(255,150,120,.38), transparent 65%);
+    animation: drift2 11s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform: translate(14vmax, -10vmax) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-12vmax, 12vmax) scale(1.1); } }
+
+  .stage {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center;
+    width: min(92vw, 560px); text-align: center;
+  }
+
+  /* ---------- Logo + umiikot na ring ---------- */
+  .logo-wrap {
+    position: relative; width: var(--s); height: var(--s);
+    margin-bottom: calc(var(--s) * .34);
+    animation: pop .9s cubic-bezier(.2, 1.3, .35, 1) both;
+  }
+  @keyframes pop { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
+
+  .glow {
+    position: absolute; inset: -38%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.42) 0%, rgba(255,120,100,.22) 38%, transparent 68%);
+    animation: breathe 2.4s ease-in-out infinite;
+  }
+  @keyframes breathe { 0%,100% { transform: scale(.88); opacity: .6; } 50% { transform: scale(1.08); opacity: 1; } }
+
+  .ring {
+    position: absolute; border-radius: 50%;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  }
+  .ring.r1 {
+    inset: -12%;
+    background: conic-gradient(from 0deg, rgba(255,255,255,0) 0 40%, rgba(255,255,255,.95) 100%);
+    animation: spin 1.5s linear infinite;
+  }
+  .ring.r2 {
+    inset: -24%;
+    background: conic-gradient(from 180deg, rgba(255,205,180,0) 0 55%, rgba(255,205,180,.7) 100%);
+    animation: spin 2.8s linear infinite reverse;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .badge {
+    position: absolute; inset: 0; border-radius: 50%;
+    display: grid; place-items: center; overflow: hidden;
+    background: #fff;
+    box-shadow: 0 14px 40px rgba(40,0,6,.55), 0 0 0 6px rgba(255,255,255,.16);
+  }
+  .badge img { width: 78%; height: 78%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
+  .badge .mono {
+    display: none; font-weight: 900; font-size: calc(var(--s) * .5); color: #b3121f; letter-spacing: -.02em;
+  }
+  .badge.no-img img { display: none; }
+  .badge.no-img .mono { display: block; }
+  /* kislap na dumadaan sa logo */
+  .badge::after {
+    content: ""; position: absolute; inset: -20% auto -20% -60%; width: 45%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.85), transparent);
+    transform: skewX(-18deg);
+    animation: sweep 2.6s ease-in-out 1s infinite;
+  }
+  @keyframes sweep { 0% { left: -60%; } 55%, 100% { left: 130%; } }
+
+  /* ---------- Pangalan ng company ---------- */
+  .brand {
+    margin: 0; font-weight: 800; line-height: 1.1;
+    font-size: clamp(24px, 6.6vw, 46px);
+    letter-spacing: .06em; white-space: pre-wrap;
+    text-shadow: 0 2px 18px rgba(60,0,10,.55);
+  }
+  .brand .ch { display: inline-block; opacity: 0; animation: rise .65s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(.5em); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+  .status {
+    margin: 14px 0 0; font-size: clamp(13px, 3.6vw, 16px); color: rgba(255,255,255,.82);
+    letter-spacing: .02em; min-height: 1.4em;
+    opacity: 0; animation: fadein .6s ease 1s forwards;
+  }
+  .status .dots span { animation: blink 1.2s infinite both; }
+  .status .dots span:nth-child(2) { animation-delay: .2s; }
+  .status .dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+  @keyframes fadein { to { opacity: 1; } }
+
+  /* ---------- Progress bar ---------- */
+  .bar {
+    --p: 0;
+    position: relative; width: clamp(170px, 56vw, 300px); height: 6px; margin-top: 22px;
+    border-radius: 99px; background: rgba(255,255,255,.2); overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.25);
+    opacity: 0; animation: fadein .6s ease .9s forwards;
+  }
+  .bar i {
+    position: absolute; inset: 0; border-radius: inherit;
+    transform-origin: left center; transform: scaleX(var(--p));
+    background: linear-gradient(90deg, #ffd2b8, #fff 60%, #ffe3d3);
+    transition: transform .25s ease-out;
+  }
+  .bar i::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(100deg, transparent 20%, rgba(255,120,100,.55) 50%, transparent 80%);
+    transform: translateX(-100%); animation: shimmer 1.3s ease-in-out infinite;
+  }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+
+  /* ---------- Mabagal na connection ---------- */
+  #retry {
+    display: none; margin-top: 18px; padding: 11px 26px; border: 0; border-radius: 99px;
+    font: 700 15px/1 inherit; font-family: inherit; color: #a30f1e; background: #fff; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(40,0,6,.4);
+  }
+  #retry:active { transform: scale(.97); }
+  #splash.slow #retry { display: inline-block; }
+
+  /* Landscape na maliit ang taas (phone nakahiga) */
+  @media (max-height: 430px) {
+    #splash { --s: 84px; }
+    .logo-wrap { margin-bottom: 26px; }
+    .brand { font-size: 22px; }
+    .bar { margin-top: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #splash *, #splash::before, #splash::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; }
+    .ring, .badge::after { display: none; }
+  }
 </style>
 </head>
 <body>
+
 <iframe id="app"
   allow="camera; microphone; geolocation; clipboard-write; fullscreen; autoplay"
   allowfullscreen></iframe>
-<script>
-  var base = "https://script.google.com/macros/s/AKfycbxuQSaqrEJOgv5UYu9D1dT0SgcXe2g8Rnyzj4bPL1L1tVGzsnc5VX7f-KMniV8te--k/exec";
-  document.getElementById("app").src = base + location.search;
 
+<div id="splash" role="status" aria-live="polite">
+  <div class="stage">
+    <div class="logo-wrap">
+      <span class="glow"></span>
+      <span class="ring r2"></span>
+      <span class="ring r1"></span>
+      <div class="badge" id="badge">
+        <img id="logo" src="icon-192.png?v=2" alt="Alson's Trading logo" draggable="false">
+        <span class="mono" aria-hidden="true">A</span>
+      </div>
+    </div>
+
+    <h1 class="brand" id="brand" aria-label="ALSON'S TRADING">ALSON'S TRADING</h1>
+
+    <p class="status" id="status">Naglo-load<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+    <button id="retry" type="button">Subukan ulit</button>
+  </div>
+</div>
+
+<script>
+  /* ========= 1) I-load ang Apps Script app ========= */
+  var base = "https://script.google.com/macros/s/AKfycbxuQSaqrEJOgv5UYu9D1dT0SgcXe2g8Rnyzj4bPL1L1tVGzsnc5VX7f-KMniV8te--k/exec";
+  var frame = document.getElementById("app");
+  frame.src = base + location.search;
+
+  /* ========= 2) Loading screen ========= */
+  (function () {
+    var MIN_MS  = 1200;    // pinakamaikling pagpapakita ng animation (para hindi putol)
+    var SLOW_MS = 15000;   // kapag lumampas dito, lalabas ang "Subukan ulit"
+
+    var splash = document.getElementById("splash");
+    var fill   = document.getElementById("fill");
+    var status = document.getElementById("status");
+    var badge  = document.getElementById("badge");
+    var logo   = document.getElementById("logo");
+    var brand  = document.getElementById("brand");
+    var meta   = document.querySelector('meta[name="theme-color"]');
+    var start  = Date.now(), done = false, p = 0;
+
+    // Kapag walang logo file, monogram na "A" ang lalabas
+    logo.addEventListener("error", function () { badge.classList.add("no-img"); });
+
+    // Letter-by-letter na pagpasok ng company name
+    var text = brand.getAttribute("aria-label");
+    brand.textContent = "";
+    for (var i = 0; i < text.length; i++) {
+      var s = document.createElement("span");
+      s.className = "ch";
+      s.setAttribute("aria-hidden", "true");
+      s.style.animationDelay = (0.35 + i * 0.045) + "s";
+      s.textContent = text.charAt(i) === " " ? "\u00A0" : text.charAt(i);
+      brand.appendChild(s);
+    }
+
+    // Progress: unti-unting tumataas hanggang ~90%, 100% kapag tapos na ang load
+    function setP(v) { fill.parentNode.style.setProperty("--p", v); }
+    var tick = setInterval(function () {
+      p += (0.9 - p) * 0.07;
+      setP(p.toFixed(3));
+    }, 120);
+
+    function finish() {
+      if (done) return; done = true;
+      clearInterval(tick); clearTimeout(slowTimer);
+      setP(1);
+      setTimeout(function () {
+        splash.classList.add("hide");
+        if (meta) meta.setAttribute("content", "#0b1030");   // ibalik sa dating theme color ng app
+        setTimeout(function () { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 800);
+      }, 300);
+    }
+
+    frame.addEventListener("load", function () {
+      var wait = Math.max(0, MIN_MS - (Date.now() - start));
+      setTimeout(finish, wait);
+    });
+
+    var slowTimer = setTimeout(function () {
+      if (done) return;
+      splash.classList.add("slow");
+      status.textContent = navigator.onLine === false
+        ? "Walang internet connection."
+        : "Mabagal ang connection. Hinihintay pa rin…";
+    }, SLOW_MS);
+
+    document.getElementById("retry").addEventListener("click", function () { location.reload(); });
+    window.addEventListener("offline", function () { if (!done) status.textContent = "Walang internet connection."; });
+  })();
+
+  /* ========= 3) Service worker ========= */
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").catch(function () {});
