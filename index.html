@@ -227,13 +227,34 @@
   @keyframes flash { 0% { filter: brightness(1.5); } 100% { filter: none; } }
 
   /* ---------------- Text ---------------- */
+  /* Company name: always ONE line (JS shrinks the font to fit), never breaks mid-word */
   .brand {
-    margin: 0; font-weight: 800; line-height: 1.12;
-    font-size: clamp(21px, 6.2vw, 40px); letter-spacing: .06em; white-space: pre-wrap;
-    text-shadow: 0 2px 20px rgba(60,0,10,.6);
+    display: block; width: 100%; margin: 0; text-align: center;
+    font-weight: 800; line-height: 1.15;
+    font-size: clamp(18px, 5.4vw, 36px); letter-spacing: .05em;
+    white-space: nowrap;
   }
-  .brand .ch { display: inline-block; opacity: 0; animation: rise2 .7s cubic-bezier(.2,.8,.2,1) forwards; }
-  @keyframes rise2 { from { opacity: 0; transform: translateY(.55em); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+  .brand .line { display: inline-block; white-space: nowrap; perspective: 700px; }
+  .brand .ch {
+    display: inline-block; opacity: 0; color: #fff;
+    text-shadow: 0 2px 18px rgba(60,0,10,.55);
+    transform-origin: 50% 100%;
+    animation:
+      drop .85s cubic-bezier(.2,1.25,.35,1) calc(.5s + var(--i) * 50ms) forwards,
+      wave 3.6s ease-in-out calc(2.1s + var(--i) * 75ms) infinite;
+  }
+  /* each letter flips down into place */
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-.7em) rotateX(-90deg) scale(.7); filter: blur(6px); }
+    60%  { opacity: 1; filter: blur(0); }
+    to   { opacity: 1; transform: none; filter: none; }
+  }
+  /* then a gold light runs through the letters, left to right, again and again */
+  @keyframes wave {
+    0%, 30%, 100% { color: #fff; transform: none; text-shadow: 0 2px 18px rgba(60,0,10,.55); }
+    14% { color: #ffe3a3; transform: translateY(-.09em) scale(1.1);
+          text-shadow: 0 0 16px rgba(255,210,122,.95), 0 0 34px rgba(255,170,90,.65); }
+  }
 
   .sub {
     display: flex; align-items: center; gap: 12px; margin: 10px 0 0;
@@ -272,7 +293,7 @@
     .logo-wrap { margin: 30px 34px 30px 14px; }
     .receipt { display: none; }
   }
-  .textcol { display: flex; flex-direction: column; align-items: center; flex: 1 1 auto; min-width: 0; }
+  .textcol { display: flex; flex-direction: column; align-items: center; flex: 1 1 auto; width: 100%; min-width: 0; }
   @media (max-height: 460px) and (orientation: landscape) {
     .textcol { flex: 1 1 280px; align-items: flex-start; }
     .sub { margin-top: 6px; }
@@ -360,13 +381,28 @@
     /* ---- company name, letter by letter ---- */
     var text = brand.getAttribute("aria-label");
     brand.textContent = "";
+    var line = document.createElement("span");
+    line.className = "line";
+    line.setAttribute("aria-hidden", "true");
     for (var i = 0; i < text.length; i++) {
       var s = document.createElement("span");
-      s.className = "ch"; s.setAttribute("aria-hidden", "true");
-      s.style.animationDelay = (0.45 + i * 0.045) + "s";
+      s.className = "ch";
+      s.style.setProperty("--i", i);
       s.textContent = text.charAt(i) === " " ? "\u00A0" : text.charAt(i);
-      brand.appendChild(s);
+      line.appendChild(s);
     }
+    brand.appendChild(line);
+
+    /* keep the name on ONE line: shrink the font only as much as needed (phone portrait, small windows, PC) */
+    function fitBrand() {
+      var size = window.innerWidth < 600 ? 32 : 40;
+      brand.style.fontSize = size + "px";
+      var avail = brand.clientWidth;
+      while (line.offsetWidth > avail && size > 12) { size -= 1; brand.style.fontSize = size + "px"; }
+    }
+    fitBrand();
+    window.addEventListener("resize", fitBrand);
+    window.addEventListener("orientationchange", function () { setTimeout(fitBrand, 150); });
 
     /* ---- floating shop icons ---- */
     var ICONS = {
